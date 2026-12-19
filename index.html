@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zeiterfassung</title>
+<meta name="claude:search" content="Zeiterfassung für Mitarbeiter: Mitarbeiter anlegen, pro Tag Arbeitsbeginn und Arbeitsende stempeln, Zeiten nachtragen und korrigieren und Stundensummen pro Tag, Woche und Monat ansehen. Für das Handy gebaut, mit hellem und dunklem Modus. Die Daten bleiben lokal im Gerät. Ähnlich einer einfachen Stempeluhr oder Stundenzettel-App.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#edf0f3;--card:#fff;--tx:#14202b;--mu:#5d6b78;--ln:#d5dbe1;--ac:#0a5c8f;--on:#fff;--run:#b45f06;--runbg:#fdf1e3;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f161d;--card:#18222c;--tx:#e6ecf1;--mu:#93a2b0;--ln:#2b3844;--ac:#4aa3df;--on:#0f161d;--run:#f0a04b;--runbg:#2a2217;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f161d;--card:#18222c;--tx:#e6ecf1;--mu:#93a2b0;--ln:#2b3844;--ac:#4aa3df;--on:#0f161d;--run:#f0a04b;--runbg:#2a2217;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:22px;margin:6px 0 10px}
+h2{font-size:17px;margin:14px 0 8px}
+.mu{color:var(--mu);font-size:14px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--ln);padding:4px;border-radius:12px;margin-bottom:12px}
+.tabs button{border:0;background:transparent;color:var(--mu);padding:10px 2px;border-radius:9px;font:inherit;font-weight:600}
+.tabs button.on{background:var(--card);color:var(--tx)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card.run{border-left:5px solid var(--run);background:var(--runbg)}
+.t{font-variant-numeric:tabular-nums}
+.big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+button,select,input,textarea{font:inherit;color:var(--tx)}
+.b{border:0;border-radius:10px;padding:12px 16px;font-weight:700;background:var(--ac);color:var(--on);min-width:96px}
+.b.run{background:var(--run);color:var(--on)}
+.b.g{background:transparent;color:var(--tx);border:1px solid var(--ln);min-width:0;padding:8px 12px;font-weight:600}
+input,select,textarea{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:9px;width:100%}
+label{display:block;font-size:13px;color:var(--mu)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.grid .w{grid-column:1/-1}
+textarea{min-height:110px;font:13px/1.3 ui-monospace,Menlo,monospace}
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px 4px;border-bottom:1px solid var(--ln);text-align:left}
+th{font-size:13px;color:var(--mu);font-weight:600}
+td:not(:first-child),th:not(:first-child){text-align:right}
+tfoot td{font-weight:700;border-bottom:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.seg .b.g.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.warn{color:var(--run);font-size:14px;font-weight:600}
+.ok{color:var(--ac);font-weight:700}
+.card.today{border-left:5px solid var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--ln);background:var(--bg);color:var(--mu);border-radius:999px;padding:8px 12px;font:inherit}
+.chip.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:10px}
+.cw{text-align:center;font-size:12px;color:var(--mu);font-weight:600;padding:4px 0}
+.cd{min-width:0;min-height:68px;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:4px 2px;text-align:center;font:inherit;color:var(--tx);display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden}
+.cd span{font-weight:700;font-size:14px}
+.cd i{font-style:normal;font-size:11px;color:var(--ac);line-height:1.25;font-weight:600}
+.cd.tdy span{background:var(--ac);color:var(--on);border-radius:999px;padding:0 6px}
+.cd.sel{outline:3px solid var(--ac);outline-offset:-1px}
+.er{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:6px}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Zeiterfassung</h1>
+<div class="tabs" id="tabs"></div>
+<div id="app"></div>
+</main>
+<script>
+var KEY="zeiterfassung-v1",S={emps:[],entries:[],plan:[]},tab="dash",wDate="",pView="woche",mSel="",eDate="",per="tag",pDate="";
+try{var r=localStorage.getItem(KEY);if(r){var j=JSON.parse(r);if(j&&Array.isArray(j.emps)&&Array.isArray(j.entries))S=j}}catch(e){}
+if(!Array.isArray(S.plan))S.plan=[];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var $=function(s){return document.querySelector(s)};
+var uid=function(){return Math.random().toString(36).slice(2,10)};
+var pad=function(n){return String(n).padStart(2,"0")};
+var dstr=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+var today=function(){return dstr(new Date())};
+var nowT=function(){var d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
+var tm=function(t){var p=t.split(":");return +p[0]*60+ +p[1]};
+var hm=function(m){m=Math.round(m);return Math.floor(m/60)+":"+pad(m%60)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var fd=function(s){return new Date(s+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"})};
+eDate=pDate=wDate=today();
+function dur(e){
+  if(!e.start)return 0;
+  if(e.end){var m=tm(e.end)-tm(e.start);return m<0?m+1440:m}
+  if(e.date===today()){var n=tm(nowT())-tm(e.start);return n<0?0:n}
+  return 0;
+}
+function name(id){var p=S.emps.find(function(x){return x.id===id});return p?p.name:"(gelöscht)"}
+function kw(d){var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);var y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
+function range(){
+  var d=new Date(pDate+"T12:00:00"),a,b,l;
+  if(per==="tag"){a=new Date(d);b=new Date(d);l=fd(pDate)}
+  else if(per==="woche"){a=new Date(d);a.setDate(d.getDate()-(d.getDay()+6)%7);b=new Date(a);b.setDate(a.getDate()+6);
+    l="KW "+kw(a)+" · "+a.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" bis "+b.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}
+  else{a=new Date(d.getFullYear(),d.getMonth(),1);b=new Date(d.getFullYear(),d.getMonth()+1,0);l=d.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}
+  return [dstr(a),dstr(b),l];
+}
+function planned(d,id){return S.plan.some(function(x){return x.date===d&&x.emp===id})}
+function vDash(){
+  if(!S.emps.length)return '<div class="card">Noch keine Mitarbeiter. Lege sie im Reiter „Team“ an.</div>';
+  var t=today(),rows=S.emps.filter(function(p){return p.active!==false}).map(function(p){
+    var es=S.entries.filter(function(x){return x.emp===p.id&&x.date===t}).sort(function(a,b){return a.start<b.start?-1:1});
+    return {p:p,pl:planned(t,p.id),es:es,op:es.find(function(x){return !x.end}),tot:es.reduce(function(s,x){return s+dur(x)},0)};
+  });
+  var pl=rows.filter(function(r){return r.pl}),here=rows.filter(function(r){return r.op}),extra=here.filter(function(r){return !r.pl}),late=pl.filter(function(r){return !r.op&&!r.es.length}).length;
+  function line(r){
+    var s;
+    if(r.op)s='<span class="ok">anwesend seit '+r.op.start+'</span> · '+hm(r.tot)+' h';
+    else if(r.es.length)s='gegangen · '+r.es[0].start+' bis '+r.es[r.es.length-1].end+' · '+hm(r.tot)+' h';
+    else s='<span class="warn">noch nicht da</span>';
+    return '<div class="card'+(r.op?" today":"")+'"><b>'+esc(r.p.name)+'</b><div class="mu">'+s+'</div></div>';
+  }
+  return '<h2>'+fd(t)+'</h2><div class="grid"><div class="card"><div class="mu">Geplant</div><div class="big">'+pl.length+'</div></div><div class="card"><div class="mu">Anwesend jetzt</div><div class="big">'+here.length+'</div>'+(late?'<div class="warn">'+late+' geplant, noch nicht da</div>':"")+'</div></div><h2>Geplant heute</h2>'+(pl.length?pl.map(line).join(""):'<div class="card mu">Für heute ist niemand eingeplant. Im Reiter „Planer“ kannst du das ändern.</div>')+(extra.length?'<h2>Zusätzlich anwesend (nicht geplant)</h2>'+extra.map(line).join(""):"");
+}
+function vPlan(){
+  var tg='<div class="seg" style="grid-template-columns:1fr 1fr"><button class="b g'+(pView==="woche"?" on":"")+'" data-a="pv" data-v="woche">Woche</button><button class="b g'+(pView==="monat"?" on":"")+'" data-a="pv" data-v="monat">Monat</button></div>';
+  return tg+(pView==="monat"?vPlanM():vPlanW());
+}
+function vPlanM(){
+  var act=S.emps.filter(function(p){return p.active!==false});
+  if(!act.length)return '<div class="card mu">Noch keine Mitarbeiter. Lege sie im Reiter „Team“ an.</div>';
+  var d=new Date(wDate+"T12:00:00"),y=d.getFullYear(),mo=d.getMonth(),cnt=new Date(y,mo+1,0).getDate(),off=(new Date(y,mo,1).getDay()+6)%7,t=today(),i;
+  var h='<div class="card row"><button class="b g" data-a="mnav" data-v="-1" aria-label="zurück">‹</button><div style="text-align:center"><b>'+d.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+'</b><div><button class="b g" data-a="mnow" style="margin-top:6px">Heute</button></div></div><button class="b g" data-a="mnav" data-v="1" aria-label="weiter">›</button></div>';
+  h+='<div class="cal">'+["Mo","Di","Mi","Do","Fr","Sa","So"].map(function(w){return '<div class="cw">'+w+'</div>'}).join("");
+  for(i=0;i<off;i++)h+='<div></div>';
+  for(i=1;i<=cnt;i++){
+    var ds=y+"-"+pad(mo+1)+"-"+pad(i),ps=S.plan.filter(function(x){return x.date===ds}).map(function(x){return name(x.emp)});
+    h+='<button class="cd'+(ds===t?" tdy":"")+(ds===mSel?" sel":"")+'" data-a="msel" data-d="'+ds+'" aria-label="'+fd(ds)+', '+ps.length+' geplant"><span>'+i+'</span><i>'+ps.slice(0,3).map(function(s){return esc(s.slice(0,3))}).join("<br>")+(ps.length>3?"<br>+"+(ps.length-3):"")+'</i></button>';
+  }
+  h+='</div>';
+  if(mSel&&mSel.slice(0,7)===y+"-"+pad(mo+1)){
+    h+='<div class="card"><b>'+fd(mSel)+'</b><div class="chips">'+act.map(function(p){var on=planned(mSel,p.id);return '<button class="chip'+(on?" on":"")+'" data-a="pt" data-d="'+mSel+'" data-id="'+p.id+'" aria-pressed="'+on+'">'+esc(p.name)+'</button>'}).join("")+'</div></div>';
+  }else h+='<div class="mu">Tippe auf einen Tag, um Mitarbeiter ein- oder auszuplanen.</div>';
+  return h;
+}
+function vPlanW(){
+  var act=S.emps.filter(function(p){return p.active!==false});
+  if(!act.length)return '<div class="card mu">Noch keine Mitarbeiter. Lege sie im Reiter „Team“ an.</div>';
+  var d=new Date(wDate+"T12:00:00"),a=new Date(d);a.setDate(d.getDate()-(d.getDay()+6)%7);
+  var b=new Date(a);b.setDate(a.getDate()+6);
+  var h='<div class="card row"><button class="b g" data-a="wnav" data-v="-1" aria-label="zurück">‹</button><div style="text-align:center"><b>KW '+kw(a)+'</b><div class="mu">'+a.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" bis "+b.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})+'</div><button class="b g" data-a="wnow" style="margin-top:6px">Diese Woche</button></div><button class="b g" data-a="wnav" data-v="1" aria-label="weiter">›</button></div><div class="mu" style="margin-bottom:8px">Tippe auf einen Namen, um ihn für den Tag ein- oder auszuplanen.</div>';
+  for(var i=0;i<7;i++){
+    var x=new Date(a);x.setDate(a.getDate()+i);var ds=dstr(x);
+    h+='<div class="card'+(ds===today()?" today":"")+'"><b>'+fd(ds)+'</b><div class="chips">'+act.map(function(p){var on=planned(ds,p.id);return '<button class="chip'+(on?" on":"")+'" data-a="pt" data-d="'+ds+'" data-id="'+p.id+'" aria-pressed="'+on+'">'+esc(p.name)+'</button>'}).join("")+'</div></div>';
+  }
+  return h+'<button class="b g" data-a="wcopy" style="width:100%">Vorwoche übernehmen</button><div id="msg" class="warn"></div>';
+}
+function vHeute(){
+  var act=S.emps.filter(function(p){return p.active!==false});
+  if(!act.length)return '<div class="card">Noch keine Mitarbeiter. Lege sie im Reiter „Team“ an.</div>';
+  var t=today();
+  return "<h2>"+fd(t)+"</h2>"+act.map(function(p){
+    var es=S.entries.filter(function(x){return x.emp===p.id&&x.date===t});
+    var op=S.entries.find(function(x){return x.emp===p.id&&!x.end});
+    var tot=es.reduce(function(a,x){return a+dur(x)},0);
+    if(op&&op.date!==t)return '<div class="card"><b>'+esc(p.name)+'</b><div class="warn">Eintrag vom '+fd(op.date)+' ist noch offen. Bitte unter „Einträge“ ein Ende eintragen.</div></div>';
+    return '<div class="card row'+(op?" run":"")+'"><div><b>'+esc(p.name)+'</b><div class="mu">'+(op?"läuft seit "+op.start:"nicht aktiv")+'</div><div class="big">'+hm(tot)+' <span class="mu">h heute</span></div></div><button class="b'+(op?" run":"")+'" data-a="'+(op?"end":"start")+'" data-id="'+p.id+'">'+(op?"Ende":"Beginn")+'</button></div>';
+  }).join("");
+}
+function vEintr(){
+  var act=S.emps.filter(function(p){return p.active!==false});
+  var list=S.entries.filter(function(x){return x.date===eDate}).sort(function(a,b){return a.start<b.start?-1:1});
+  var h='<div class="card"><label>Datum<input type="date" data-a="ed" value="'+eDate+'"></label></div>';
+  h+='<div class="card"><b>Eintrag nachtragen</b><div class="grid"><label class="w">Mitarbeiter<select id="nm">'+act.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+"</option>"}).join("")+'</select></label><label>Beginn<input type="time" id="ns"></label><label>Ende<input type="time" id="ne"></label></div><button class="b" data-a="add">Hinzufügen</button><div id="msg" class="warn"></div></div>';
+  h+="<h2>"+fd(eDate)+"</h2>";
+  if(!list.length)h+='<div class="card mu">Keine Einträge an diesem Tag.</div>';
+  h+=list.map(function(x){return '<div class="card"><b>'+esc(name(x.emp))+'</b> <span class="mu t">'+hm(dur(x))+' h'+(x.end?"":" · offen")+'</span><div class="er"><label>Beginn<input type="time" data-a="es" data-id="'+x.id+'" value="'+x.start+'"></label><label>Ende<input type="time" data-a="ee" data-id="'+x.id+'" value="'+x.end+'"></label><button class="b g" data-a="del" data-id="'+x.id+'">Löschen</button></div></div>'}).join("");
+  return h;
+}
+function vAusw(){
+  var rg=range(),a=rg[0],b=rg[1];
+  var h='<div class="seg">'+[["tag","Tag"],["woche","Woche"],["monat","Monat"]].map(function(o){return '<button class="b g'+(per===o[0]?" on":"")+'" data-a="per" data-v="'+o[0]+'">'+o[1]+"</button>"}).join("")+'</div>';
+  h+='<div class="card row"><button class="b g" data-a="nav" data-v="-1" aria-label="zurück">‹</button><div style="text-align:center"><b>'+esc(rg[2])+'</b><div><button class="b g" data-a="now" style="margin-top:6px">Heute</button></div></div><button class="b g" data-a="nav" data-v="1" aria-label="weiter">›</button></div>';
+  var tot=0,rows=S.emps.map(function(p){
+    var es=S.entries.filter(function(x){return x.emp===p.id&&x.date>=a&&x.date<=b});
+    if(!es.length&&p.active===false)return "";
+    var m=es.reduce(function(s,x){return s+dur(x)},0),days={},open=false;
+    es.forEach(function(x){if(dur(x)>0)days[x.date]=1;if(!x.end&&x.date!==today())open=true});
+    tot+=m;
+    return "<tr><td>"+esc(p.name)+(open?' <span class="warn" title="offener Eintrag">!</span>':"")+'</td><td class="t">'+S.plan.filter(function(x){return x.emp===p.id&&x.date>=a&&x.date<=b}).length+'</td><td class="t">'+Object.keys(days).length+'</td><td class="t"><b>'+hm(m)+"</b></td></tr>";
+  }).join("");
+  if(!S.emps.length)return h+'<div class="card mu">Noch keine Mitarbeiter angelegt.</div>';
+  h+='<div class="card"><table><thead><tr><th>Mitarbeiter</th><th>Geplant</th><th>Tage</th><th>Stunden</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td>Gesamt</td><td></td><td></td><td class="t">'+hm(tot)+'</td></tr></tfoot></table><div class="mu">Geplant = eingeplante Tage, Tage = Tage mit Stempelung. Ein „!“ markiert einen offenen Eintrag ohne Ende.</div></div>';
+  h+='<div class="card"><b>Export für diesen Zeitraum</b><div class="row" style="margin:8px 0"><button class="b g" data-a="csv">CSV anzeigen</button><button class="b g" data-a="copy" data-t="csv">Kopieren</button></div><textarea id="csv" readonly placeholder="Hier erscheint die CSV-Tabelle."></textarea></div>';
+  return h;
+}
+function vTeam(){
+  var h='<div class="card"><b>Mitarbeiter anlegen</b><div class="row" style="margin-top:8px"><input id="en" placeholder="Name" autocomplete="off"><button class="b" data-a="addemp" style="min-width:auto">Anlegen</button></div></div>';
+  h+=S.emps.map(function(p){return '<div class="card row"><input data-a="ren" data-id="'+p.id+'" value="'+esc(p.name)+'" aria-label="Name"><button class="b g" data-a="tog" data-id="'+p.id+'">'+(p.active===false?"Aktivieren":"Deaktivieren")+"</button></div>"}).join("");
+  h+='<div class="card"><b>Backup als CSV</b><div class="mu">Die Daten liegen nur in diesem Browser. Sichere sie regelmäßig: CSV anzeigen, kopieren und als Notiz, Mail oder Datei ablegen. Die Tabelle lässt sich auch in Excel einfügen.</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="b g" data-a="cbshow">CSV anzeigen</button><button class="b g" data-a="copy" data-t="cb">Kopieren</button><button class="b g" data-a="cbrep">Einspielen: ersetzen</button><button class="b g" data-a="cbadd">Einspielen: ergänzen</button></div><textarea id="cb" placeholder="Zum Einspielen eine CSV hier einfügen."></textarea></div>';
+  h+='<details class="card"><summary><b>Backup als JSON</b> (zusätzlich)</summary><div class="row" style="margin:8px 0"><button class="b g" data-a="bkshow">Anzeigen</button><button class="b g" data-a="copy" data-t="bk">Kopieren</button><button class="b g" data-a="bkimp">Einspielen</button></div><textarea id="bk" placeholder="Zum Einspielen ein JSON-Backup hier einfügen."></textarea></details>';
+  h+='<div id="msg" class="warn"></div>';
+  return h;
+}
+function render(){
+  var T=[["dash","Übersicht"],["heute","Heute"],["plan","Planer"],["eintr","Einträge"],["ausw","Auswertung"],["team","Team"]];
+  $("#tabs").innerHTML=T.map(function(o){return '<button data-a="tab" data-v="'+o[0]+'"'+(tab===o[0]?' class="on"':"")+">"+o[1]+"</button>"}).join("");
+  $("#app").innerHTML=({dash:vDash,heute:vHeute,plan:vPlan,eintr:vEintr,ausw:vAusw,team:vTeam})[tab]();
+}
+function msg(t){var m=$("#msg");if(m)m.textContent=t}
+function q(s){s=String(s);return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function csvOut(){
+  var rows=["Mitarbeiter;Aktiv;Datum;Beginn;Ende;Typ"];
+  S.emps.forEach(function(p){
+    var es=S.entries.filter(function(x){return x.emp===p.id}).sort(function(a,b){return (a.date+a.start)<(b.date+b.start)?-1:1}),ak=p.active===false?"nein":"ja";
+    if(!es.length&&!S.plan.some(function(x){return x.emp===p.id}))rows.push([q(p.name),ak,"","","","Zeit"].join(";"));
+    es.forEach(function(x){rows.push([q(p.name),ak,x.date,x.start,x.end,"Zeit"].join(";"))});
+    S.plan.filter(function(x){return x.emp===p.id}).sort(function(a,b){return a.date<b.date?-1:1}).forEach(function(x){rows.push([q(p.name),ak,x.date,"","","Plan"].join(";"))});
+  });
+  return rows.join("\n");
+}
+function csvParse(t){
+  t=t.replace(/^\uFEFF/,"");
+  var l=t.split("\n")[0],dl=l.indexOf(";")>=0?";":(l.indexOf("\t")>=0?"\t":","),rows=[],row=[],f="",inq=false,i,c;
+  for(i=0;i<t.length;i++){
+    c=t[i];
+    if(inq){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else inq=false}else f+=c}
+    else if(c==='"')inq=true;
+    else if(c===dl){row.push(f);f=""}
+    else if(c==="\n"){row.push(f);rows.push(row);row=[];f=""}
+    else if(c!=="\r")f+=c;
+  }
+  if(f!==""||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+function csvIn(t,replace){
+  var rows=csvParse(t);
+  if(!rows.length||rows[0].slice(0,5).map(function(s){return s.trim()}).join(";")!=="Mitarbeiter;Aktiv;Datum;Beginn;Ende")return null;
+  var emps=replace?[]:S.emps.slice(),ents=replace?[]:S.entries.slice(),pl=replace?[]:S.plan.slice(),n=0,bad=0;
+  rows.slice(1).forEach(function(r){
+    var nm=(r[0]||"").trim();if(!nm)return;
+    var p=emps.find(function(x){return x.name===nm});
+    if(!p){p={id:uid(),name:nm,active:(r[1]||"").trim().toLowerCase()!=="nein"};emps.push(p)}
+    var d=(r[2]||"").trim(),s=(r[3]||"").trim(),e=(r[4]||"").trim(),m=d.match(/^(\d\d?)\.(\d\d?)\.(\d{4})$/);
+    if(!d&&!s)return;
+    if(m)d=m[3]+"-"+pad(+m[2])+"-"+pad(+m[1]);
+    if((r[5]||"").trim().toLowerCase()==="plan"){
+      if(/^\d{4}-\d\d-\d\d$/.test(d)){if(!pl.some(function(x){return x.emp===p.id&&x.date===d})){pl.push({date:d,emp:p.id});n++}}else bad++;
+      return;
+    }
+    var tr=/^\d{1,2}:\d\d$/;
+    if(!/^\d{4}-\d\d-\d\d$/.test(d)||!tr.test(s)||(e&&!tr.test(e))){bad++;return}
+    s=pad(+s.split(":")[0])+":"+s.split(":")[1];
+    if(e)e=pad(+e.split(":")[0])+":"+e.split(":")[1];
+    if(ents.some(function(x){return x.emp===p.id&&x.date===d&&x.start===s&&x.end===e}))return;
+    ents.push({id:uid(),emp:p.id,date:d,start:s,end:e});n++;
+  });
+  return {emps:emps,ents:ents,pl:pl,n:n,bad:bad};
+}
+function arm(el,label){
+  if(el.dataset.arm)return true;
+  el.dataset.arm=1;var o=el.textContent;el.textContent=label;
+  setTimeout(function(){delete el.dataset.arm;el.textContent=o},3000);
+  return false;
+}
+document.addEventListener("click",function(ev){
+  var el=ev.target.closest("[data-a]");if(!el)return;
+  var a=el.dataset.a,id=el.dataset.id;
+  if(a==="tab"){tab=el.dataset.v;render()}
+  else if(a==="start"){S.entries.push({id:uid(),emp:id,date:today(),start:nowT(),end:""});save();render()}
+  else if(a==="end"){var o=S.entries.find(function(x){return x.emp===id&&!x.end&&x.date===today()});if(o){o.end=nowT();save()}render()}
+  else if(a==="add"){
+    var emp=$("#nm")&&$("#nm").value,s=$("#ns").value,e=$("#ne").value;
+    if(!emp||!s){msg("Bitte Mitarbeiter und Beginn angeben.");return}
+    S.entries.push({id:uid(),emp:emp,date:eDate,start:s,end:e});save();render();
+  }
+  else if(a==="del"){if(arm(el,"Sicher?")){S.entries=S.entries.filter(function(x){return x.id!==id});save();render()}}
+  else if(a==="per"){per=el.dataset.v;render()}
+  else if(a==="nav"){
+    var d=new Date(pDate+"T12:00:00"),k=+el.dataset.v;
+    if(per==="tag")d.setDate(d.getDate()+k);else if(per==="woche")d.setDate(d.getDate()+7*k);else{d.setDate(1);d.setMonth(d.getMonth()+k)}
+    pDate=dstr(d);render();
+  }
+  else if(a==="now"){pDate=today();render()}
+  else if(a==="csv"){
+    var rg=range(),rows=["Mitarbeiter;Datum;Stunden"];
+    S.emps.forEach(function(p){
+      var by={};
+      S.entries.filter(function(x){return x.emp===p.id&&x.date>=rg[0]&&x.date<=rg[1]}).forEach(function(x){by[x.date]=(by[x.date]||0)+dur(x)});
+      Object.keys(by).sort().forEach(function(k){rows.push(p.name+";"+k+";"+(by[k]/60).toFixed(2).replace(".",","))});
+    });
+    $("#csv").value=rows.join("\n");
+  }
+  else if(a==="copy"){
+    var ta=document.getElementById(el.dataset.t);ta.focus();ta.select();
+    try{navigator.clipboard.writeText(ta.value).catch(function(){})}catch(e){}
+  }
+  else if(a==="addemp"){var n=$("#en").value.trim();if(n){S.emps.push({id:uid(),name:n,active:true});save();render()}}
+  else if(a==="tog"){var p=S.emps.find(function(x){return x.id===id});if(p){p.active=p.active===false;save();render()}}
+  else if(a==="pv"){pView=el.dataset.v;render()}
+  else if(a==="mnav"){var m1=new Date(wDate+"T12:00:00");m1.setDate(1);m1.setMonth(m1.getMonth()+(+el.dataset.v));wDate=dstr(m1);mSel="";render()}
+  else if(a==="mnow"){wDate=today();mSel=today();render()}
+  else if(a==="msel"){mSel=el.dataset.d;render()}
+  else if(a==="pt"){
+    var dd=el.dataset.d,k2=S.plan.findIndex(function(x){return x.date===dd&&x.emp===id});
+    if(k2>=0)S.plan.splice(k2,1);else S.plan.push({date:dd,emp:id});
+    save();render();
+  }
+  else if(a==="wnav"){var w=new Date(wDate+"T12:00:00");w.setDate(w.getDate()+7*(+el.dataset.v));wDate=dstr(w);render()}
+  else if(a==="wnow"){wDate=today();render()}
+  else if(a==="wcopy"){
+    var w2=new Date(wDate+"T12:00:00"),n2=0,z;
+    w2.setDate(w2.getDate()-(w2.getDay()+6)%7);
+    for(z=0;z<7;z++){
+      var s0=new Date(w2);s0.setDate(w2.getDate()+z-7);
+      var t0=new Date(w2);t0.setDate(w2.getDate()+z);
+      var s0d=dstr(s0),t0d=dstr(t0);
+      S.plan.filter(function(x){return x.date===s0d}).forEach(function(x){if(!planned(t0d,x.emp)){S.plan.push({date:t0d,emp:x.emp});n2++}});
+    }
+    save();render();msg(n2+" Einplanungen aus der Vorwoche übernommen.");
+  }
+  else if(a==="cbshow"){$("#cb").value=csvOut()}
+  else if(a==="cbrep"||a==="cbadd"){
+    var rp=a==="cbrep",res=csvIn($("#cb").value,rp);
+    if(!res){msg("Keine gültige CSV. Die erste Zeile muss lauten: Mitarbeiter;Aktiv;Datum;Beginn;Ende");return}
+    if(rp&&!arm(el,"Sicher?"))return;
+    S={emps:res.emps,entries:res.ents,plan:res.pl};save();render();
+    msg(res.n+" Einträge übernommen"+(res.bad?", "+res.bad+" Zeilen mit unlesbarem Datum oder Uhrzeit übersprungen.":"."));
+  }
+  else if(a==="bkshow"){$("#bk").value=JSON.stringify(S)}
+  else if(a==="bkimp"){
+    var d2;
+    try{d2=JSON.parse($("#bk").value)}catch(e){msg("Das ist kein gültiges Backup.");return}
+    if(!d2||!Array.isArray(d2.emps)||!Array.isArray(d2.entries)){msg("Das ist kein gültiges Backup.");return}
+    if(arm(el,"Sicher? Ersetzt alles")){S={emps:d2.emps,entries:d2.entries,plan:Array.isArray(d2.plan)?d2.plan:[]};save();render();msg("Backup eingespielt.")}
+  }
+});
+document.addEventListener("change",function(ev){
+  var el=ev.target,a=el.dataset.a;if(!a)return;
+  if(a==="ed"){eDate=el.value||today();render()}
+  else if(a==="es"||a==="ee"){
+    if(a==="es"&&!el.value){render();return}
+    var x=S.entries.find(function(z){return z.id===el.dataset.id});
+    if(x){x[a==="es"?"start":"end"]=el.value;save()}
+  }
+  else if(a==="ren"){var p=S.emps.find(function(z){return z.id===el.dataset.id});if(p&&el.value.trim()){p.name=el.value.trim();save()}}
+});
+setInterval(function(){if(tab==="heute"||tab==="dash")render()},30000);
+render();
+</script>
+</body>
+</html>
